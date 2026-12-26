@@ -100,6 +100,11 @@ export default defineConfig({
   title: 'p4runtime-go-controller',
   description: 'Go SDK and p4ctl CLI for P4Runtime controllers, with BMv2 examples.',
   base,
+  head: [
+    ['link', { rel: 'icon', type: 'image/png', sizes: '96x96', href: `${base}favicon.png` }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: `${base}logo.svg` }],
+    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${base}apple-touch-icon.png` }],
+  ],
   srcDir: '.vitepress/site',
   cleanUrls: false,
   sitemap: { hostname: siteURL },
@@ -147,6 +152,7 @@ export default defineConfig({
   markdown: { config: repositoryLinks },
   vite: { publicDir: resolve(root, 'docs/public'), plugins: [sourceUpdates()] },
   themeConfig: {
+    logo: { src: '/logo.svg', width: 24, height: 24 },
     i18nRouting: false,
     nav: [
       { text: 'Guide', link: '/quickstart' },

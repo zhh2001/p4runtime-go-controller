@@ -1,3 +1,12 @@
+html:not(.dark) .VPNavBarTitle .logo {
+  color-scheme: light;
+}
+
+.VPNavBarTitle .title {
+  font-size: clamp(13px, 4vw, 15px);
+  letter-spacing: -0.025em;
+}
+
 @media (max-width: 359px) {
   .VPNavBar .content-body {
     column-gap: 0;
@@ -5,6 +14,10 @@
 }
 
 @media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBar .VPNavBarMenuLink {
+    padding-inline: 8px;
+  }
+
   html[lang='zh-CN'] .VPNavBar .DocSearch-Button-Keys {
     display: none;
   }
