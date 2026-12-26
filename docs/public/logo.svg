@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="#3451b2">
+  <title>p4runtime-go-controller</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg:root { fill: #a8b1ff; }
+    }
+  </style>
+  <path fill-rule="evenodd" d="
+    M4 4H36A23 23 0 0 1 36 50H20V54L4 62Z
+    M27 12H37L25 28H32V22L40 18V28H48V36H40V44H32V36H15V28Z
+  "/>
+</svg>
