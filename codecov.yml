@@ -22,12 +22,8 @@ comment:
   behavior: default
   require_changes: "uncovered_patch"
 
-# Files and directories below are excluded from the coverage denominator.
-# They are either executed end-to-end via integration tests (cmd/, examples/),
-# contain only package documentation (metrics/, **/doc.go), or are test
-# support code that covers itself (internal/testutil/, test/).
+# Exclude examples, package documentation, test support code, and benchmarks.
 ignore:
-  - "cmd/**"
   - "examples/**"
   - "internal/testutil/**"
   - "metrics/**"

@@ -88,7 +88,7 @@ func TestTableDelete_Request(t *testing.T) {
 			defer cancel()
 			cmd := &cobra.Command{}
 			cmd.SetContext(ctx)
-			require.NoError(t, tableWrite(cmd, client.UpdateDelete))
+			require.NoError(t, tableDeleteCmd.RunE(cmd, nil))
 			mock.Mu.Lock()
 			defer mock.Mu.Unlock()
 			require.Len(t, mock.WriteRequests, 1)
@@ -114,20 +114,27 @@ func TestTableDelete_PriorityFlag(t *testing.T) {
 
 func TestTableWrite_InsertAndModify(t *testing.T) {
 	info := tableFixture(t)
-	for _, kind := range []client.UpdateType{client.UpdateInsert, client.UpdateModify} {
-		t.Run(kind.String(), func(t *testing.T) {
+	for _, tc := range []struct {
+		cmd  *cobra.Command
+		kind client.UpdateType
+	}{
+		{tableInsertCmd, client.UpdateInsert},
+		{tableModifyCmd, client.UpdateModify},
+	} {
+		t.Run(tc.kind.String(), func(t *testing.T) {
 			mock, addr := startDialServer(t)
 			setDialFlags(t, globalFlags{Addr: addr, DeviceID: 1, Election: 1, Insecure: true})
 			setTableFlags(t, info, "ingress.t_TERNARY", []string{"key=1&255"}, 10)
 			tableAction, tableParams = "ingress.forward", []string{"port=2"}
 			cmd := &cobra.Command{}
 			cmd.SetContext(context.Background())
-			require.NoError(t, tableWrite(cmd, kind))
+			require.NoError(t, tc.cmd.RunE(cmd, nil))
 			mock.Mu.Lock()
 			defer mock.Mu.Unlock()
 			require.Len(t, mock.WriteRequests, 1)
+			require.Len(t, mock.WriteRequests[0].Updates, 1)
 			update := mock.WriteRequests[0].Updates[0]
-			assert.Equal(t, kind, update.Type)
+			assert.Equal(t, tc.kind, update.Type)
 			entry := update.GetEntity().GetTableEntry()
 			assert.EqualValues(t, 10, entry.Priority)
 			action := entry.GetAction().GetAction()
@@ -170,6 +177,9 @@ func TestTableWrite_InvalidKey(t *testing.T) {
 				{"priority on exact", "ingress.t_EXACT", []string{"key=1"}, 1, "zero priority"},
 				{"priority on LPM", "ingress.t_LPM", []string{"key=0/0"}, 1, "zero priority"},
 				{"unknown table", "unknown", nil, 0, "not in pipeline"},
+				{"match on unknown table", "unknown", []string{"key=1"}, 0, "not in pipeline"},
+				{"invalid prefix", "ingress.t_LPM", []string{"key=10.0.0.0/bad"}, 0, `prefix "bad"`},
+				{"invalid range lower bound", "ingress.t_RANGE", []string{"key=bad..3"}, 1, `value "bad"`},
 				{"unknown field", "ingress.t_EXACT", []string{"unknown=1"}, 0, "not on table"},
 				{"wrong kind", "ingress.t_EXACT", []string{"key=1&1"}, 0, "expects EXACT"},
 				{"wide value", "ingress.t_EXACT", []string{"key=512"}, 0, "exceeds 9-bit"},

@@ -35,6 +35,7 @@ func TestRegisterWrite(t *testing.T) {
 		{"delta", 2, 1, false, "255", bits(0, 255)},
 		{"flags", 3, 2, true, `{"tuple":{"members":[{"bool":false}]}}`, flags},
 		{"ports", 4, 9007199254740993, true, "0X0000FF", bits(255)},
+		{"labels", 5, 0, true, `{"bitstring":"AP8="}`, bits(0, 255)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			mock, addr := startDialServer(t)
