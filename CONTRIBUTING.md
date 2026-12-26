@@ -36,7 +36,7 @@ GOTOOLCHAIN=go1.26.0 go vet ./...
 GOTOOLCHAIN=go1.26.0 go test -race -covermode=atomic -coverpkg=./... -coverprofile=coverage.out ./...
 ```
 
-Replace `go1.26.0` with the version shown in a CI run to reproduce that run's toolchain. A bare `go` command can switch versions because of the preferred toolchain. Adding `+auto` to an explicit name also allows switching. Minimum-version checks verify compatibility. Use a current patch release for regular builds. The preferred toolchain is Go 1.26.9.
+Replace `go1.26.0` with the version shown in a CI run to reproduce that run's toolchain. A bare `go` command can switch versions because of the preferred toolchain. Adding `+auto` to an explicit name also allows switching. Minimum-version checks verify compatibility. Use a current patch release for regular builds. The preferred toolchain is Go 1.26.12.
 
 ## BMv2 integration tests
 

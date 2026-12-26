@@ -14,7 +14,7 @@ Start a dedicated switch in one terminal. Leave it running for both examples. No
 simple_switch_grpc --no-p4 --device-id 1 -- --grpc-server-addr 127.0.0.1:9559
 ```
 
-In a second terminal, work from the repository root. Use a checkout that includes `p4ctl register`, as the CLI in `v2.0.1` lacks these commands. Build a local CLI, compile the P4 program and install it on the new switch.
+In a second terminal, work from the repository root. Use a checkout of [v2.1.0](../docs/release-notes/v2.1.0.md) or later so the local CLI includes `p4ctl register`. Build the CLI, compile the P4 program and install it on the new switch.
 
 ```sh
 mkdir -p build/registers
