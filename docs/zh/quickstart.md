@@ -1,19 +1,19 @@
 # 快速上手
 
-本页使用 v2.0.1 和项目自带的 L2 P4 程序。Go 需要 1.26 或更新版本，原生 BMv2 模式需要 Bash、`p4c-bm2-ss` 和 `simple_switch_grpc`。
+本页使用 v2.1.0 和项目自带的 L2 P4 程序。Go 需要 1.26 或更新版本，原生 BMv2 模式需要 Bash、`p4c-bm2-ss` 和 `simple_switch_grpc`。
 
 ## 1. 安装 SDK 和 CLI
 
-在应用的 Go 模块目录中安装 SDK：
+如果是新应用，先创建目录并在其中运行 `go mod init example.com/p4-controller`。在应用的 Go 模块目录中安装 SDK：
 
 ```sh
-go get github.com/zhh2001/p4runtime-go-controller/v2@v2.0.1
+go get github.com/zhh2001/p4runtime-go-controller/v2@v2.1.0
 ```
 
-新应用先创建目录并运行 `go mod init example.com/p4-controller`。CLI 可以单独安装：
+CLI 可以单独安装：
 
 ```sh
-go install github.com/zhh2001/p4runtime-go-controller/v2/cmd/p4ctl@v2.0.1
+go install github.com/zhh2001/p4runtime-go-controller/v2/cmd/p4ctl@v2.1.0
 ```
 
 将 Go 的 `GOBIN` 目录加入 `PATH`。未设置 `GOBIN` 时，安装目录为 `GOPATH/bin`。SDK 的导入路径包含 `/v2`，CLI 命令仍叫 `p4ctl`。
@@ -25,7 +25,7 @@ go install github.com/zhh2001/p4runtime-go-controller/v2/cmd/p4ctl@v2.0.1
 ```sh
 git clone https://github.com/zhh2001/p4runtime-go-controller.git
 cd p4runtime-go-controller
-git checkout v2.0.1
+git checkout v2.1.0
 ./scripts/run-bmv2.sh
 ```
 

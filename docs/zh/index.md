@@ -25,7 +25,7 @@ features:
 
 ## 从本地实验开始
 
-使用 Go 1.26 或更新版本。[快速上手](quickstart.md)介绍 v2.0.1 的安装、BMv2 启动和基本操作。[项目介绍](../i18n/README.zh-CN.md)提供中文功能说明，完整的使用指南和 API 参考见[英文文档](../quickstart.md)。
+使用 Go 1.26 或更新版本。[快速上手](quickstart.md)介绍 v2.1.0 的安装、BMv2 启动和基本操作。[项目介绍](../i18n/README.zh-CN.md)提供中文功能说明，完整的使用指南和 API 参考见[英文文档](../quickstart.md)。
 
 ## 协议与目标支持
 

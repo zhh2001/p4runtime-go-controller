@@ -2,7 +2,7 @@
 
 ## L2 examples
 
-The four examples below use the bundled L2 P4 program and Go 1.26 or newer. Run their commands from a repository checkout at `v2.0.1`. [Start BMv2](../scripts/README.md) before running them.
+The four examples below use the bundled L2 P4 program and Go 1.26 or newer. Run their commands from a repository checkout at `v2.1.0`. [Start BMv2](../scripts/README.md) before running them.
 
 | Example                                             | Behavior                                                                               |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- |

@@ -1,4 +1,4 @@
-export const version = 'v2.0.1'
+export const version = 'v2.1.0'
 export const repository = 'https://github.com/zhh2001/p4runtime-go-controller'
 export const base = '/p4runtime-go-controller/'
 export const siteURL = `https://zhh2001.github.io${base}`

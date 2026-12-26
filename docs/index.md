@@ -25,7 +25,7 @@ features:
 
 ## Start with a local target
 
-Use Go 1.26 or newer. The [quickstart](quickstart.md) covers installing v2.0.1, starting BMv2 and writing your first controller. The [examples](examples.md) show individual operations, and the [CLI guide](../cmd/p4ctl/README.md) covers terminal workflows.
+Use Go 1.26 or newer. The [quickstart](quickstart.md) covers installing v2.1.0, starting BMv2 and writing your first controller. The [examples](examples.md) show individual operations, and the [CLI guide](../cmd/p4ctl/README.md) covers terminal workflows.
 
 ## Protocol and target support
 
