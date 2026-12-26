@@ -20,7 +20,7 @@ coverage:
 comment:
   layout: "reach,diff,flags,tree"
   behavior: default
-  require_changes: "coverage_drop OR uncovered_patch"
+  require_changes: "uncovered_patch"
 
 # Files and directories below are excluded from the coverage denominator.
 # They are either executed end-to-end via integration tests (cmd/, examples/),
