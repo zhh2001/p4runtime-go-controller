@@ -26,8 +26,6 @@ import (
 	errs "github.com/zhh2001/p4runtime-go-controller/v2/errors"
 )
 
-const packetInfoPath = "../../../examples/testdata/l2.p4info.txt"
-
 type packetCommandServer struct {
 	p4v1.UnimplementedP4RuntimeServer
 	packet chan *p4v1.PacketOut
@@ -67,16 +65,16 @@ func TestPacketCommandErrors(t *testing.T) {
 		cause   error
 	}{
 		{"send without p4info", packetSendCmd, "", "ab", "--p4info and --hex required", nil},
-		{"send without hex", packetSendCmd, packetInfoPath, "", "--p4info and --hex required", nil},
-		{"send odd hex", packetSendCmd, packetInfoPath, "abc", "parse hex", hex.ErrLength},
-		{"send invalid hex", packetSendCmd, packetInfoPath, "zz", "parse hex", hex.InvalidByteError('z')},
+		{"send without hex", packetSendCmd, l2InfoPath, "", "--p4info and --hex required", nil},
+		{"send odd hex", packetSendCmd, l2InfoPath, "abc", "parse hex", hex.ErrLength},
+		{"send invalid hex", packetSendCmd, l2InfoPath, "zz", "parse hex", hex.InvalidByteError('z')},
 		{"send missing file", packetSendCmd, missing, "ab", "missing.txt", os.ErrNotExist},
 		{"send malformed p4info", packetSendCmd, invalid, "ab", "unmarshal P4Info", nil},
-		{"send dial error", packetSendCmd, packetInfoPath, "ab", "TLS options require --insecure=false", nil},
+		{"send dial error", packetSendCmd, l2InfoPath, "ab", "TLS options require --insecure=false", nil},
 		{"sniff without p4info", packetSniffCmd, "", "", "--p4info required", nil},
 		{"sniff missing file", packetSniffCmd, missing, "", "missing.txt", os.ErrNotExist},
 		{"sniff malformed p4info", packetSniffCmd, invalid, "", "unmarshal P4Info", nil},
-		{"sniff dial error", packetSniffCmd, packetInfoPath, "", "TLS options require --insecure=false", nil},
+		{"sniff dial error", packetSniffCmd, l2InfoPath, "", "TLS options require --insecure=false", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			setPacketInput(t, tc.info, 1, tc.payload)
@@ -222,7 +220,7 @@ func TestPacketSendWaitsForFinalStatus(t *testing.T) {
 			t.Cleanup(server.Stop)
 			setDialFlags(t, globalFlags{Addr: listener.Addr().String(), DeviceID: 1, Election: 1, Insecure: true})
 			payload := make([]byte, 60)
-			setPacketInput(t, packetInfoPath, 2, hex.EncodeToString(payload))
+			setPacketInput(t, l2InfoPath, 2, hex.EncodeToString(payload))
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
 			command := &cobra.Command{}
@@ -293,7 +291,7 @@ func TestPacketSniff(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			mock, addr := startDialServer(t)
 			setDialFlags(t, globalFlags{Addr: addr, DeviceID: 1, Election: 1, Insecure: true})
-			setPacketInput(t, packetInfoPath, 0, "")
+			setPacketInput(t, l2InfoPath, 0, "")
 			msg := &p4v1.StreamMessageResponse{Update: &p4v1.StreamMessageResponse_Packet{
 				Packet: &p4v1.PacketIn{
 					Metadata: []*p4v1.PacketMetadata{{MetadataId: 1, Value: []byte{1, 35}}},
