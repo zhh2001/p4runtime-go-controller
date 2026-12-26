@@ -25,11 +25,3 @@ features:
     icon: { src: /features/bmv2.svg, width: 24, height: 24 }
     details: 使用项目自带的 P4 程序，运行连接、L2 转发、Packet I/O 和计数器示例。
 ---
-
-## 从本地实验开始
-
-使用 Go 1.26 或更新版本。[快速上手](quickstart.md)介绍 v2.1.0 的安装、BMv2 启动和基本操作。[项目介绍](../i18n/README.zh-CN.md)提供中文功能说明，完整的使用指南和 API 参考见[英文文档](../quickstart.md)。
-
-## 协议与目标支持
-
-协议基线为 P4Runtime 1.3.0，可选资源和新字段取决于目标实现。集成测试使用 BMv2，验证范围和已知限制见[目标支持说明](../target-support.md)。

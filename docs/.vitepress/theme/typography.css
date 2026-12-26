@@ -9,3 +9,7 @@
 .VPDoc .vp-doc :is(div[class*='language-'], .vp-code-group) {
   font-family: var(--vp-font-family-base);
 }
+
+.VPFooter .copyright span {
+  display: inline-block;
+}

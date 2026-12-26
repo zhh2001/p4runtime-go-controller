@@ -145,7 +145,6 @@ export default defineConfig({
         sidebarMenuLabel: '目录',
         darkModeSwitchLabel: '切换主题',
         editLink: { pattern: ({ frontmatter }) => frontmatter.sourceURL, text: '在 GitHub 上编辑此页' },
-        footer: { message: 'Apache License 2.0', copyright: 'Copyright © 2026 The p4runtime-go-controller Authors' },
       },
     },
   },
@@ -171,6 +170,9 @@ export default defineConfig({
         footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' } },
     } } } } },
     outline: [2, 3],
-    footer: { message: 'Released under the Apache License 2.0.', copyright: 'Copyright © 2026 The p4runtime-go-controller Authors' },
+    footer: {
+      message: 'Released under the Apache License 2.0.',
+      copyright: 'Copyright © 2026-present <span>The p4runtime-go-controller Authors</span>',
+    },
   },
 })
