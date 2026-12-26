@@ -8,6 +8,10 @@ Published releases follow the Go 1 source compatibility policy within a major ve
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
+See the [v2.1.0 release notes](docs/release-notes/v2.1.0.md) for installation and a register example. The Go SDK and its dependencies are unchanged from v2.0.1.
+
 ### Added
 
 - `p4ctl register read` reads one cell or a full register array by name or alias. It uses the target's P4Info by default and accepts a local file with `--p4info`.

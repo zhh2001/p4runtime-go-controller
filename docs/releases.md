@@ -12,11 +12,15 @@ Use a published v1 tag when an application needs the existing v1 API. `@latest` 
 
 Applications upgrading from v1.1.1 should follow the [v2 migration guide](migration-v2.md), including source changes, behavior checks and CLI automation.
 
+## v2.1.0
+
+`p4ctl register read` reads one cell or an entire register array. `p4ctl register write` updates one cell. The [v2.1.0 release notes](release-notes/v2.1.0.md) cover installation, target requirements and a BMv2 example. The Go SDK is unchanged from v2.0.1.
+
+Under the [security support policy](../SECURITY.md#supported-versions), publishing v2.1.0 extends coverage to v2.1 while retaining support for v2.0.
+
 ## v2.0.1
 
 `v2.0.1`, dated 2026-10-13, uses the standard Apache License 2.0 text for automated license detection. The project copyright notice is retained, and the SDK and CLI implementation is unchanged from `v2.0.0`. See the [patch release notes](release-notes/v2.0.1.md).
-
-The stable release is published. Security maintenance remains on the v2.0 line, as established by the published candidate.
 
 ## v2.0.0
 
@@ -45,10 +49,10 @@ The snapshot command builds local artifacts without publishing a release. Its ve
 To check the selected version's archive names and CLI version before its tag exists, run this command in a disposable checkout:
 
 ```sh
-GORELEASER_CURRENT_TAG=v2.0.1 \
-GORELEASER_PREVIOUS_TAG=v2.0.0 \
+GORELEASER_CURRENT_TAG=v2.1.0 \
+GORELEASER_PREVIOUS_TAG=v2.0.1 \
 goreleaser release --clean --skip=validate,publish,sign \
-    --release-notes docs/release-notes/v2.0.1.md
+    --release-notes docs/release-notes/v2.1.0.md
 ```
 
 The environment selects the version locally, and the notes file replaces generated commit notes. The command creates local artifacts without creating a tag or uploading a release. It skips tag validation and signing to rehearse an unpublished version. Run the regular preparation checks before creating the real tag. Upload permissions and GitHub OIDC signing are checked by the tagged workflow.
@@ -63,7 +67,7 @@ The SDK version is selected by its Git tag. A public tag can be fetched by Go or
 
 Release notes group `feat`, `fix` and `docs` subjects with or without a scope. Subjects carrying the Conventional Commits `!` marker stay in their corresponding group. Review the compatibility notes in CHANGELOG when choosing the version, since grouping does not decide the version number.
 
-Review the draft assets and release notes before publishing it. A local snapshot does not verify upload permissions, OIDC credentials or the final GitHub release.
+Review the draft assets and release notes before publishing. Once the public tag resolves through Go, update the installation guides, API links and `version` in `docs/.vitepress/site.mjs`. The documentation build uses that version for the navigation links, and `node scripts/check-doc-examples.mjs` downloads the corresponding SDK to check the examples.
 
 ## Using CLI release archives
 

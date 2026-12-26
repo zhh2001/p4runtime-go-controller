@@ -176,7 +176,7 @@ p4ctl counter read --p4info ./examples/testdata/l2.p4info.txt \
 
 ### 6. Read and write registers
 
-The target must support P4Runtime `RegisterEntry` operations. If you have `p4ctl` v2.0.1, [install from source](#install) to get the register commands. The [BMv2 register example](../../register/README.md) shows how to build a local CLI and install a P4 program that declares `state`.
+Register access requires [`p4ctl` v2.1.0](../../docs/release-notes/v2.1.0.md#install) or later and a target that supports P4Runtime `RegisterEntry` operations. The [BMv2 register example](../../register/README.md) shows how to build the CLI from source and install a P4 program that declares `state`.
 
 Both commands fetch P4Info from the target by default. To use a local copy, pass `--p4info` with the path to the matching P4Info text file.
 

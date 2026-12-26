@@ -122,7 +122,7 @@ export default defineConfig({
           { text: '快速上手', link: '/zh/quickstart' },
           { text: '项目介绍', link: '/zh/overview' },
           { text: '完整文档（英文）', link: '/quickstart' },
-          { text: version, link: '/release-notes/v2.0.1' },
+          { text: version, link: `/release-notes/${version}` },
         ],
         sidebar: [
           { text: '入门', items: [
@@ -159,7 +159,7 @@ export default defineConfig({
       { text: 'Examples', link: '/examples/' },
       { text: 'API', link: '/api' },
       { text: 'CLI', link: '/cli' },
-      { text: version, link: '/release-notes/v2.0.1' },
+      { text: version, link: `/release-notes/${version}` },
     ],
     sidebar: { '/zh/': [], '/': sidebar },
     socialLinks: [{ icon: 'github', link: repository }],

@@ -31,6 +31,7 @@ export const pages = {
   'docs/glossary.md': 'glossary.md',
   'docs/migration-v2.md': 'migration-v2.md',
   'docs/releases.md': 'releases.md',
+  'docs/release-notes/v2.1.0.md': 'release-notes/v2.1.0.md',
   'docs/release-notes/v2.0.1.md': 'release-notes/v2.0.1.md',
   'docs/release-notes/v2.0.0.md': 'release-notes/v2.0.0.md',
   'docs/release-notes/v2.0.0-rc.1.md': 'release-notes/v2.0.0-rc.1.md',
