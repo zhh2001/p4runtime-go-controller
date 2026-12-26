@@ -66,6 +66,8 @@ func main() {
 
 See [`examples/`](examples/) for connection, pipeline installation, fixed-entry L2 forwarding, packet I/O and counter reads.
 
+To write a register cell and read the full array with `p4ctl` and Go, follow the [BMv2 register example](register/README.md).
+
 ## Feature Matrix
 
 | Capability                                                                      | Status       |

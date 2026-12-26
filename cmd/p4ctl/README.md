@@ -82,7 +82,7 @@ p4ctl connect --addr switch01.lab.internal:9559 --insecure=false \
 
 TLS flags require `--insecure=false`. Missing certificate pairs, unreadable files, CA bundles with no valid certificates, and invalid client certificate pairs are rejected before connecting. Certificate verification failures never cause a retry over plaintext.
 
-## Five common workflows
+## Common workflows
 
 ### 1. Sanity-check connectivity
 
@@ -174,6 +174,34 @@ p4ctl counter read --p4info ./examples/testdata/l2.p4info.txt \
     --counter MyIngress.pkt_counter
 ```
 
+### 6. Read and write registers
+
+The target must support P4Runtime `RegisterEntry` operations. If you have `p4ctl` v2.0.1, [install from source](#install) to get the register commands. The [BMv2 register example](../../register/README.md) shows how to build a local CLI and install a P4 program that declares `state`.
+
+Both commands fetch P4Info from the target by default. To use a local copy, pass `--p4info` with the path to the matching P4Info text file.
+
+Use the register name or alias from the installed P4 program. For example, if your pipeline declares `MyIngress.state` with the alias `state`, read cell 0 or omit `--index` to read the whole array.
+
+```sh
+p4ctl register read --name state --index 0
+p4ctl register read --name state
+```
+
+To update one cell, supply a non-negative index and a value. A successful write leaves stdout empty. Read the same cell to check the result.
+
+```sh
+p4ctl register write --name state --index 0 --value 42
+p4ctl register read --name state --index 0
+```
+
+For a `bit<9>` register, the read prints `MyIngress.state[0]: 42`. The same write accepts `0x2a`. Decimal and hexadecimal integers must fit the declared type. For an `int<8>` register, use `-1` or `-0x1` for negative one. The literal `0xff` means 255 and exceeds the signed 8-bit range.
+
+For other types, pass the JSON object from the `value` field of `register read --output=json`. For example, the following command sets cell 0 of a boolean register named `enabled` to false.
+
+```sh
+p4ctl register write --name enabled --index 0 --value '{"bool":false}'
+```
+
 ## Configuration file
 
 `p4ctl` looks for `$HOME/.p4ctl.yaml` by default. A missing default file is optional. An unreadable or malformed file returns an error. Select another file with `--config-file` or `P4CTL_CONFIG_FILE`. An explicit flag overrides the environment path, and an explicitly selected file must exist.
@@ -214,6 +242,9 @@ The default `--output=table` keeps the human-readable text. Use `--output=json` 
 | `pipeline get` | Full P4Info object                                                  |
 | `table read`   | Array of TableEntry objects                                         |
 | `counter read` | Array of objects with `name`, `id`, `index`, `packets`, and `bytes` |
+| `register read` | Array of objects with `name`, `id`, `index`, and `value`                |
+
+Register indices and integer values are decimal strings, including signed and wide integers. Other register values use the protobuf JSON representation of `P4Data`.
 
 Empty read results are `[]`. P4Info and TableEntry use the [official protobuf JSON mapping](https://protobuf.dev/programming-guides/json/), including camelCase field names, base64 bytes, and strings for 64-bit integers. YAML preserves the same values and types. Counter indices and counts, and the connection's device ID, are also strings to preserve precision. The election ID uses `high:low` notation.
 
