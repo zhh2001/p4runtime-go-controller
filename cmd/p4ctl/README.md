@@ -176,7 +176,9 @@ p4ctl counter read --p4info ./examples/testdata/l2.p4info.txt \
 
 ### 6. Read and write registers
 
-The target must support P4Runtime `RegisterEntry` operations. If you have `p4ctl` v2.0.1, [install from source](#install) to get the register commands. Both commands fetch P4Info from the target by default. To use a local copy, pass `--p4info` with the path to the matching P4Info text file.
+The target must support P4Runtime `RegisterEntry` operations. If you have `p4ctl` v2.0.1, [install from source](#install) to get the register commands. The [BMv2 register example](../../register/README.md) shows how to build a local CLI and install a P4 program that declares `state`.
+
+Both commands fetch P4Info from the target by default. To use a local copy, pass `--p4info` with the path to the matching P4Info text file.
 
 Use the register name or alias from the installed P4 program. For example, if your pipeline declares `MyIngress.state` with the alias `state`, read cell 0 or omit `--index` to read the whole array.
 
@@ -185,7 +187,7 @@ p4ctl register read --name state --index 0
 p4ctl register read --name state
 ```
 
-To update one cell, supply a non-negative index and a value. A successful write produces no output. Read the same cell to check the result.
+To update one cell, supply a non-negative index and a value. A successful write leaves stdout empty. Read the same cell to check the result.
 
 ```sh
 p4ctl register write --name state --index 0 --value 42
@@ -199,8 +201,6 @@ For other types, pass the JSON object from the `value` field of `register read -
 ```sh
 p4ctl register write --name enabled --index 0 --value '{"bool":false}'
 ```
-
-To try the integer examples on BMv2, use the [resource example](../../test/integration/README.md#resource-indexes). It installs a pipeline with a four-cell `state` register on a dedicated test switch.
 
 ## Configuration file
 

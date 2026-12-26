@@ -68,6 +68,8 @@ func main() {
 
 更多示例见 [`examples/`](../../examples) 目录，涵盖连接、管线安装、固定表项 L2 转发、Packet I/O 和计数器读取。
 
+[BMv2 寄存器示例（英文）](../../register/README.md) 演示如何用 `p4ctl` 和 Go 写入单个寄存器元素、读取整个数组并核对结果。
+
 Counter、Meter 和 Register 的读取接口只用 `-1` 表示读取整个数组，写入必须指定非负索引。普通索引会在发送请求前按 P4Info 的数组大小校验。声明了 `index_type_name` 的索引由目标在转换后检查，SDK 保留其非负原值。
 
 Pipeline 在构造时复制 P4Info 和设备配置，`Info`、`Raw` 及资源查询返回独立副本。修改输入或查询结果不会影响后续索引、校验及管线下发。跨次查询应通过资源 ID 判断身份。需要修改管线时，编辑 `Info()` 返回的副本，再构造新的 Pipeline。构造期间不能修改输入。指针循环及异常 nil 消息会在构造阶段报错，普通类型和资源规则仍由相应 API 或目标检查。详见 [Pipeline 数据所有权](../../pipeline/README.md)。
