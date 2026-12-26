@@ -18,6 +18,18 @@ import (
 
 const l2InfoPath = "../../../examples/testdata/l2.p4info.txt"
 
+func TestCLI_ConnectText(t *testing.T) {
+	mock, addr := startDialServer(t)
+	settings := cliSettings(t, map[string]any{"addr": addr, "device-id": 7, "election-id": 42})
+	stdout, stderr, err := runCLIProcess(t, nil, "--config-file", settings, "connect")
+	require.NoError(t, err, "%s", stderr)
+	require.Equal(t, "connected: device_id=7 election_id=0:42 state=primary primary=true\n", stdout)
+	mock.Mu.Lock()
+	defer mock.Mu.Unlock()
+	require.EqualValues(t, 7, mock.LastArbitrationUpdate.GetDeviceId())
+	require.EqualValues(t, 42, mock.LastArbitrationUpdate.GetElectionId().GetLow())
+}
+
 func TestCLI_PipelineText(t *testing.T) {
 	raw, err := os.ReadFile(l2InfoPath)
 	require.NoError(t, err)
@@ -141,6 +153,8 @@ func TestCLI_CommandInputErrors(t *testing.T) {
 		{"counter missing flag", []string{"counter", "read", "--counter", "pkt_counter"}, "--p4info and --counter required"},
 		{"counter missing file", []string{"counter", "read", "--p4info", missing, "--counter", "pkt_counter"}, "missing.txt"},
 		{"counter malformed file", []string{"counter", "read", "--p4info", invalid, "--counter", "pkt_counter"}, "unmarshal P4Info"},
+		{"register missing file", []string{"register", "read", "--p4info", missing, "--name", "state"}, "read p4info"},
+		{"register malformed file", []string{"register", "write", "--p4info", invalid, "--name", "state", "--index", "0", "--value", "1"}, "unmarshal P4Info"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			requireCLIError(t, settings, tc.want, tc.args...)
@@ -153,12 +167,14 @@ func TestCLI_CommandInputErrors(t *testing.T) {
 
 func TestCLI_CommandDialErrors(t *testing.T) {
 	settings := cliSettings(t, map[string]any{"insecure": true, "tls-ca": "ca.pem"})
+	requireCLIError(t, settings, "TLS options require --insecure=false", "connect")
 	for _, args := range [][]string{
 		{"pipeline", "set", "--p4info", l2InfoPath},
 		{"pipeline", "get"},
 		{"table", "read", "--p4info", l2InfoPath, "--table", "t_l2"},
 		{"table", "delete", "--p4info", l2InfoPath, "--table", "t_l2", "--match", "hdr.eth.dst=1"},
 		{"counter", "read", "--p4info", l2InfoPath, "--counter", "pkt_counter"},
+		{"register", "read", "--name", "state"},
 	} {
 		t.Run(args[0]+" "+args[1], func(t *testing.T) {
 			requireCLIError(t, settings, "TLS options require --insecure=false", args...)
@@ -201,4 +217,5 @@ func TestCLI_CommandTargetErrors(t *testing.T) {
 	requireCLIError(t, settings, "no active pipeline", "pipeline", "get")
 	requireCLIError(t, settings, "read aborted", "table", "read", "--p4info", l2InfoPath, "--table", "t_l2")
 	requireCLIError(t, settings, "read aborted", "counter", "read", "--p4info", l2InfoPath, "--counter", "pkt_counter")
+	requireCLIError(t, settings, "read aborted", "register", "read", "--p4info", registerFixture(t), "--name", "state")
 }

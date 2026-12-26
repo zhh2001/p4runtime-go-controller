@@ -137,7 +137,7 @@ func TestGlobalFlags_InvalidValues(t *testing.T) {
 		value string
 	}{
 		{"device-id", "-1"}, {"device-id", "1.5"}, {"device-id", "18446744073709551616"}, {"election-id", "bad"},
-		{"insecure", "bad"}, {"role", "7"}, {"tls-ca", "[one, two]"}, {"output", "xml"},
+		{"insecure", "bad"}, {"insecure", "1"}, {"role", "7"}, {"tls-ca", "[one, two]"}, {"output", "xml"},
 	} {
 		t.Run(setting.key+"="+setting.value, func(t *testing.T) {
 			resetRootFlags(t)

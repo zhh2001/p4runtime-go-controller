@@ -235,9 +235,36 @@ type outputErrorWriter struct{ err error }
 func (w outputErrorWriter) Write([]byte) (int, error) { return 0, w.err }
 
 func TestStructuredOutput_WriteError(t *testing.T) {
-	setDialFlags(t, globalFlags{Output: "json"})
-	command := &cobra.Command{}
-	err := errors.New("output unavailable")
-	command.SetOut(outputErrorWriter{err})
-	require.ErrorIs(t, writeStructuredOutput(command, map[string]string{"state": "primary"}), err)
+	for _, format := range []string{"json", "yaml"} {
+		t.Run(format, func(t *testing.T) {
+			setDialFlags(t, globalFlags{Output: format})
+			command := &cobra.Command{}
+			err := errors.New("output unavailable")
+			command.SetOut(outputErrorWriter{err})
+			require.ErrorIs(t, writeStructuredOutput(command, map[string]string{"state": "primary"}), err)
+		})
+	}
+}
+
+func TestStructuredOutput_EncodingErrors(t *testing.T) {
+	invalid := &p4configv1.Preamble{Name: "\xff"}
+	for _, tc := range []struct {
+		name, format string
+		value        any
+		want         string
+	}{
+		{"invalid UTF-8", "json", invalid, "encode output:"},
+		{"invalid second row", "yaml", []proto.Message{&p4configv1.Preamble{Name: "ok"}, invalid}, "encode output item 1:"},
+		{"invalid raw JSON", "json", json.RawMessage(`{"value":`), "encode output:"},
+		{"unsupported format", "xml", map[string]int{"id": 1}, `unknown output format "xml"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setDialFlags(t, globalFlags{Output: tc.format})
+			var out bytes.Buffer
+			cmd := &cobra.Command{}
+			cmd.SetOut(&out)
+			require.ErrorContains(t, writeStructuredOutput(cmd, tc.value), tc.want)
+			require.Empty(t, out.String())
+		})
+	}
 }
