@@ -151,16 +151,18 @@ P4RT_CLI_BIN=/tmp/p4runtime-integration/p4ctl \
 P4RT_RESOURCE_P4INFO=/tmp/p4runtime-integration/resources/resources.p4info.txtpb \
 P4RT_RESOURCE_DEVICE_CONFIG=/tmp/p4runtime-integration/resources/resources.json \
 go test -race -tags=integration -count=3 -v \
-  -run '^TestBMv2_(ResourceIndexes|RegisterValues|RegisterCLIRead)$' ./test/integration/...
+  -run '^TestBMv2_(ResourceIndexes|RegisterValues|RegisterCLIRead|RegisterCLIWrite)$' ./test/integration/...
 ```
 
-Set both pipeline paths to run the tests. With neither path set, the tests skip. The CLI test also needs `P4RT_CLI_BIN`. With the pipeline configured, an unsupported register operation fails the test.
+Set both pipeline paths to run the tests. With neither path set, the tests skip. The CLI tests also need `P4RT_CLI_BIN`. With the pipeline configured, an unsupported register operation fails the test.
 
 `TestBMv2_ResourceIndexes` checks that invalid counter, meter and register indexes fail locally without an RPC. It reads and writes counter and meter indexes 0 and 3 and checks all four indexes on a full read. For the `bit<9>` register `state`, it writes distinct values to all four cells, then verifies each index and value through individual reads and a full-array read (`-1`).
 
 `TestBMv2_RegisterValues` checks local rejection of overflow and mismatched P4Data types. It inspects the canonical encoding of zero, a padded integer and the maximum value (511), then reads back each write. Controlled gRPC tests cover other P4Data types, copying of caller values and named indexes above the physical array size. See [Register arrays](../../register/README.md) for the write API.
 
 `TestBMv2_RegisterCLIRead` writes four values through the SDK and reads them with `p4ctl register read`. It checks single-cell and full-array output using both the target's P4Info and a local file.
+
+`TestBMv2_RegisterCLIWrite` updates individual cells with `p4ctl register write`. After each command, the SDK reads the entire array to check that only the selected cell changed. An invalid index or a value above 511 must leave all cells unchanged.
 
 ## Counter values and units
 

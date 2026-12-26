@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"strings"
 	"time"
 
 	p4configv1 "github.com/p4lang/p4runtime/go/p4/config/v1"
@@ -18,45 +19,71 @@ import (
 )
 
 func newRegisterCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "register", Short: "Inspect P4 register arrays"}
-	var name, path string
-	var index int64
-	read := &cobra.Command{
+	cmd := &cobra.Command{Use: "register", Short: "Read and write P4 register arrays"}
+	var read, write registerFlags
+	readCmd := &cobra.Command{
 		Use:   "read",
 		Short: "Read one register cell or the entire array",
 		Example: "  p4ctl register read --name state --index 0\n" +
 			"  p4ctl register read --name state",
 		Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			if name == "" {
-				return fmt.Errorf("--name is required")
-			}
-			if index < -1 {
-				return fmt.Errorf("--index must be -1 or non-negative, got %d", index)
-			}
-			if cmd.Flags().Changed("p4info") && path == "" {
-				return fmt.Errorf("--p4info path must not be empty")
-			}
-			return readRegister(cmd, path, name, index)
-		},
+		RunE: read.run,
 	}
-	read.Flags().StringVar(&name, "name", "", "register name or alias (required)")
-	read.Flags().StringVar(&path, "p4info", "", "path to P4Info text proto (default: fetch from target)")
-	read.Flags().Int64Var(&index, "index", -1, "register index (-1 for all cells)")
-	cmd.AddCommand(read)
+	writeCmd := &cobra.Command{
+		Use:     "write",
+		Short:   "Write one register cell",
+		Example: "  p4ctl register write --name state --index 0 --value 42",
+		Args:    cobra.NoArgs,
+		RunE:    write.run,
+	}
+	read.bind(readCmd)
+	readCmd.Flags().Int64Var(&read.index, "index", -1, "register index (-1 for all cells)")
+	write.bind(writeCmd)
+	writeCmd.Flags().Int64Var(&write.index, "index", 0, "non-negative register index (required)")
+	write.value = writeCmd.Flags().String("value", "", "decimal or 0x integer, or P4Data JSON for other types (required)")
+	cmd.AddCommand(readCmd, writeCmd)
 	return cmd
 }
 
-func readRegister(cmd *cobra.Command, path, name string, index int64) error {
+type registerFlags struct {
+	name, path string
+	index      int64
+	value      *string // Only the write command has a value flag.
+}
+
+func (f *registerFlags) bind(cmd *cobra.Command) {
+	cmd.Flags().StringVar(&f.name, "name", "", "register name or alias (required)")
+	cmd.Flags().StringVar(&f.path, "p4info", "", "path to P4Info text proto (default: fetch from target)")
+}
+
+func (f *registerFlags) run(cmd *cobra.Command, _ []string) error {
+	if f.name == "" {
+		return fmt.Errorf("--name is required")
+	}
+	if cmd.Flags().Changed("p4info") && f.path == "" {
+		return fmt.Errorf("--p4info path must not be empty")
+	}
+	if f.value != nil {
+		if !cmd.Flags().Changed("index") || f.index < 0 {
+			return fmt.Errorf("--index is required for writes and must be non-negative")
+		}
+		if *f.value == "" {
+			return fmt.Errorf("--value is required")
+		}
+	} else if f.index < -1 {
+		return fmt.Errorf("--index must be -1 or non-negative, got %d", f.index)
+	}
+
 	var p *pipeline.Pipeline
 	var def *pipeline.RegisterDef
+	var data *p4v1.P4Data
 	var err error
-	if path != "" {
-		p, err = readPipeline(path)
+	if f.path != "" {
+		p, err = readPipeline(f.path)
 		if err != nil {
 			return err
 		}
-		def, err = lookupRegister(p, name, index)
+		def, data, err = f.prepare(p)
 		if err != nil {
 			return err
 		}
@@ -73,7 +100,7 @@ func readRegister(cmd *cobra.Command, path, name string, index int64) error {
 		if err != nil {
 			return fmt.Errorf("get P4Info from target: %w", err)
 		}
-		def, err = lookupRegister(p, name, index)
+		def, data, err = f.prepare(p)
 		if err != nil {
 			return err
 		}
@@ -82,22 +109,37 @@ func readRegister(cmd *cobra.Command, path, name string, index int64) error {
 	if err != nil {
 		return err
 	}
-	entries, err := reader.Read(ctx, name, index)
+	if f.value != nil {
+		return reader.WriteData(ctx, f.name, f.index, data)
+	}
+	entries, err := reader.Read(ctx, f.name, f.index)
 	if err != nil {
 		return err
 	}
-	return printRegister(cmd, p, def, index, entries)
+	return printRegister(cmd, p, def, f.index, entries)
 }
 
-func lookupRegister(p *pipeline.Pipeline, name string, index int64) (*pipeline.RegisterDef, error) {
-	def, ok := p.Register(name)
+func (f *registerFlags) prepare(p *pipeline.Pipeline) (*pipeline.RegisterDef, *p4v1.P4Data, error) {
+	def, ok := p.Register(f.name)
 	if !ok {
-		return nil, fmt.Errorf("register %q not in pipeline", name)
+		return nil, nil, fmt.Errorf("register %q not in pipeline", f.name)
 	}
-	if err := resourceindex.Validate(index, int64(def.Size), def.Raw().GetIndexTypeName().GetName(), true); err != nil {
-		return nil, fmt.Errorf("register %q: %w", name, err)
+	raw := def.Raw()
+	if err := resourceindex.Validate(f.index, int64(def.Size), raw.GetIndexTypeName().GetName(), f.value == nil); err != nil {
+		return nil, nil, fmt.Errorf("register %q: %w", f.name, err)
 	}
-	return def, nil
+	if f.value == nil {
+		return def, nil, nil
+	}
+	integer, err := registerIntegerType(p, raw.GetTypeSpec())
+	if err != nil {
+		return nil, nil, err
+	}
+	data, err := parseRegisterValue(integer, *f.value)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s[%d] --value: %w", def.Name, f.index, err)
+	}
+	return def, data, nil
 }
 
 type registerOutput struct {
@@ -193,6 +235,14 @@ func registerValue(integer *registerInteger, data *p4v1.P4Data) (any, error) {
 		// P4Runtime sign-extends to the encoded byte length, even for int<9>.
 		n.Sub(n, new(big.Int).Lsh(big.NewInt(1), uint(len(b))*8))
 	}
+	if _, err := integer.byteLen(n); err != nil {
+		return nil, err
+	}
+	return n.String(), nil
+}
+
+// byteLen checks the declared width and returns the shortest P4Runtime encoding length.
+func (integer registerInteger) byteLen(n *big.Int) (int, error) {
 	required := n.BitLen()
 	if integer.signed {
 		if n.Sign() < 0 {
@@ -201,7 +251,46 @@ func registerValue(integer *registerInteger, data *p4v1.P4Data) (any, error) {
 		required++
 	}
 	if required > int(integer.width) {
-		return nil, fmt.Errorf("register value exceeds %d-bit width", integer.width)
+		return 0, fmt.Errorf("register value exceeds %d-bit width", integer.width)
 	}
-	return n.String(), nil
+	return max(1, (required+7)/8), nil
+}
+
+func parseRegisterValue(integer *registerInteger, value string) (*p4v1.P4Data, error) {
+	if integer == nil {
+		data := &p4v1.P4Data{}
+		if err := protojson.Unmarshal([]byte(value), data); err != nil {
+			return nil, fmt.Errorf("expected P4Data JSON: %w", err)
+		}
+		if data.Data == nil {
+			return nil, fmt.Errorf("missing P4Data value")
+		}
+		return data, nil
+	}
+
+	digits, negative := strings.CutPrefix(value, "-")
+	if negative && !integer.signed {
+		return nil, fmt.Errorf("unsigned register requires a non-negative value")
+	}
+	base := 10
+	if strings.HasPrefix(digits, "0x") || strings.HasPrefix(digits, "0X") {
+		base, digits = 16, digits[2:]
+	}
+	n, ok := new(big.Int).SetString(digits, base)
+	if !ok || strings.HasPrefix(digits, "+") || strings.HasPrefix(digits, "-") {
+		return nil, fmt.Errorf("expected a decimal or 0x hexadecimal integer")
+	}
+	if negative {
+		n.Neg(n)
+	}
+	size, err := integer.byteLen(n)
+	if err != nil {
+		return nil, err
+	}
+	if n.Sign() < 0 {
+		// Encode the negative value in two's complement at its shortest byte width.
+		n.Add(n, new(big.Int).Lsh(big.NewInt(1), uint(size)*8))
+	}
+	b := n.FillBytes(make([]byte, size))
+	return &p4v1.P4Data{Data: &p4v1.P4Data_Bitstring{Bitstring: b}}, nil
 }

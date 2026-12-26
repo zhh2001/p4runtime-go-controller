@@ -174,9 +174,9 @@ p4ctl counter read --p4info ./examples/testdata/l2.p4info.txt \
     --counter MyIngress.pkt_counter
 ```
 
-### 6. Read a register
+### 6. Read and write registers
 
-The target must support P4Runtime `RegisterEntry` reads. If you have `p4ctl` v2.0.1, [install from source](#install) to get the register command.
+The target must support P4Runtime `RegisterEntry` operations. If you have `p4ctl` v2.0.1, [install from source](#install) to get the register commands. Both commands fetch P4Info from the target by default. To use a local copy, pass `--p4info` with the path to the matching P4Info text file.
 
 Use the register name or alias from the installed P4 program. For example, if your pipeline declares `MyIngress.state` with the alias `state`, read cell 0 or omit `--index` to read the whole array.
 
@@ -185,9 +185,22 @@ p4ctl register read --name state --index 0
 p4ctl register read --name state
 ```
 
-If cell 0 contains 42, the first command prints `MyIngress.state[0]: 42`. The command fetches P4Info from the target by default. To use a local copy, pass `--p4info` with the path to the matching P4Info text file.
+To update one cell, supply a non-negative index and a value. A successful write produces no output. Read the same cell to check the result.
 
-To try these commands on BMv2, use the [resource example](../../test/integration/README.md#resource-indexes). It installs a pipeline with a four-cell `state` register on a dedicated test switch.
+```sh
+p4ctl register write --name state --index 0 --value 42
+p4ctl register read --name state --index 0
+```
+
+For a `bit<9>` register, the read prints `MyIngress.state[0]: 42`. The same write accepts `0x2a`. Decimal and hexadecimal integers must fit the declared type. For an `int<8>` register, use `-1` or `-0x1` for negative one. The literal `0xff` means 255 and exceeds the signed 8-bit range.
+
+For other types, pass the JSON object from the `value` field of `register read --output=json`. For example, the following command sets cell 0 of a boolean register named `enabled` to false.
+
+```sh
+p4ctl register write --name enabled --index 0 --value '{"bool":false}'
+```
+
+To try the integer examples on BMv2, use the [resource example](../../test/integration/README.md#resource-indexes). It installs a pipeline with a four-cell `state` register on a dedicated test switch.
 
 ## Configuration file
 

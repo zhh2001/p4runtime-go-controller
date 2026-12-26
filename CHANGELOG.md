@@ -11,6 +11,7 @@ Published releases follow the Go 1 source compatibility policy within a major ve
 ### Added
 
 - `p4ctl register read` reads one cell or a full register array by name or alias. It uses the target's P4Info by default and accepts a local file with `--p4info`.
+- `p4ctl register write` updates one cell by index. It accepts decimal and hexadecimal integers, or P4Data JSON for other types.
 
 ## [2.0.1] - 2026-10-13
 
