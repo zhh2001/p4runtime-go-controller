@@ -26,6 +26,8 @@ import (
 	errs "github.com/zhh2001/p4runtime-go-controller/v2/errors"
 )
 
+const packetInfoPath = "../../../examples/testdata/l2.p4info.txt"
+
 type packetCommandServer struct {
 	p4v1.UnimplementedP4RuntimeServer
 	packet chan *p4v1.PacketOut
@@ -43,11 +45,69 @@ func writePacketInfo(t *testing.T, info *p4configv1.P4Info) string {
 	return path
 }
 
-func setPacketSendInput(t *testing.T, info string, port uint64) {
+func setPacketInput(t *testing.T, info string, port uint64, payload string) {
 	t.Helper()
 	oldInfo, oldPort, oldHex := packetP4Info, packetPort, packetHex
 	t.Cleanup(func() { packetP4Info, packetPort, packetHex = oldInfo, oldPort, oldHex })
-	packetP4Info, packetPort, packetHex = info, port, "dead"
+	packetP4Info, packetPort, packetHex = info, port, payload
+}
+
+func TestPacketCommandErrors(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing.txt")
+	invalid := filepath.Join(t.TempDir(), "invalid.txt")
+	require.NoError(t, os.WriteFile(invalid, []byte("tables {"), 0o600))
+	// Invalid TLS flags make any attempt to dial fail before opening a connection.
+	setDialFlags(t, globalFlags{Insecure: true, TLSCA: "ca.pem"})
+	for _, tc := range []struct {
+		name    string
+		cmd     *cobra.Command
+		info    string
+		payload string
+		want    string
+		cause   error
+	}{
+		{"send without p4info", packetSendCmd, "", "ab", "--p4info and --hex required", nil},
+		{"send without hex", packetSendCmd, packetInfoPath, "", "--p4info and --hex required", nil},
+		{"send odd hex", packetSendCmd, packetInfoPath, "abc", "parse hex", hex.ErrLength},
+		{"send invalid hex", packetSendCmd, packetInfoPath, "zz", "parse hex", hex.InvalidByteError('z')},
+		{"send missing file", packetSendCmd, missing, "ab", "missing.txt", os.ErrNotExist},
+		{"send malformed p4info", packetSendCmd, invalid, "ab", "unmarshal P4Info", nil},
+		{"send dial error", packetSendCmd, packetInfoPath, "ab", "TLS options require --insecure=false", nil},
+		{"sniff without p4info", packetSniffCmd, "", "", "--p4info required", nil},
+		{"sniff missing file", packetSniffCmd, missing, "", "missing.txt", os.ErrNotExist},
+		{"sniff malformed p4info", packetSniffCmd, invalid, "", "unmarshal P4Info", nil},
+		{"sniff dial error", packetSniffCmd, packetInfoPath, "", "TLS options require --insecure=false", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setPacketInput(t, tc.info, 1, tc.payload)
+			command := &cobra.Command{}
+			command.SetContext(t.Context())
+			err := tc.cmd.RunE(command, nil)
+			require.ErrorContains(t, err, tc.want)
+			if tc.cause != nil {
+				require.ErrorIs(t, err, tc.cause)
+			}
+		})
+	}
+}
+
+func TestPacketSendMissingMetadata(t *testing.T) {
+	info := &p4configv1.P4Info{ControllerPacketMetadata: []*p4configv1.ControllerPacketMetadata{{
+		Preamble: &p4configv1.Preamble{Id: 2, Name: "packet_out"},
+		Metadata: []*p4configv1.ControllerPacketMetadata_Metadata{
+			{Id: 1, Name: "egress_port", Bitwidth: 9},
+			{Id: 2, Name: "queue_id", Bitwidth: 3},
+		},
+	}}}
+	setPacketInput(t, writePacketInfo(t, info), 1, "dead")
+	mock, addr := startDialServer(t)
+	setDialFlags(t, globalFlags{Addr: addr, DeviceID: 1, Election: 1, Insecure: true})
+	command := &cobra.Command{}
+	command.SetContext(t.Context())
+	require.ErrorContains(t, packetSendCmd.RunE(command, nil), `missing metadata "queue_id"`)
+	mock.Mu.Lock()
+	defer mock.Mu.Unlock()
+	require.Empty(t, mock.ReceivedPacketOuts)
 }
 
 func TestPacketSendMetadata(t *testing.T) {
@@ -74,7 +134,7 @@ func TestPacketSendMetadata(t *testing.T) {
 			fields = append(fields, &p4configv1.ControllerPacketMetadata_Metadata{Id: 4, Name: "egress_port", Bitwidth: tc.bits})
 			want.Metadata = append(want.Metadata, &p4v1.PacketMetadata{MetadataId: 4, Value: tc.want})
 			info := &p4configv1.P4Info{ControllerPacketMetadata: []*p4configv1.ControllerPacketMetadata{{Preamble: &p4configv1.Preamble{Id: 2, Name: "packet_out"}, Metadata: fields}}}
-			setPacketSendInput(t, writePacketInfo(t, info), tc.port)
+			setPacketInput(t, writePacketInfo(t, info), tc.port, "dead")
 			mock := &packetCommandServer{packet: make(chan *p4v1.PacketOut, 1), half: make(chan struct{}), final: make(chan error, 1), ended: make(chan struct{})}
 			mock.final <- nil
 			listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -108,7 +168,7 @@ func TestPacketSendMetadataErrorsBeforeDial(t *testing.T) {
 		{name: "invalid width", info: &p4configv1.P4Info{ControllerPacketMetadata: []*p4configv1.ControllerPacketMetadata{{Preamble: &p4configv1.Preamble{Id: 2, Name: "packet_out"}, Metadata: []*p4configv1.ControllerPacketMetadata_Metadata{{Id: 1, Name: "egress_port"}}}}}, want: "bitwidth"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			setPacketSendInput(t, writePacketInfo(t, tc.info), tc.port)
+			setPacketInput(t, writePacketInfo(t, tc.info), tc.port, "dead")
 			setDialFlags(t, globalFlags{Addr: "127.0.0.1:0", DeviceID: 1, Election: 1, Insecure: true})
 			command := &cobra.Command{}
 			command.SetContext(context.Background())
@@ -161,12 +221,8 @@ func TestPacketSendWaitsForFinalStatus(t *testing.T) {
 			go func() { _ = server.Serve(listener) }()
 			t.Cleanup(server.Stop)
 			setDialFlags(t, globalFlags{Addr: listener.Addr().String(), DeviceID: 1, Election: 1, Insecure: true})
-			oldInfo, oldPort, oldHex := packetP4Info, packetPort, packetHex
-			t.Cleanup(func() { packetP4Info, packetPort, packetHex = oldInfo, oldPort, oldHex })
-			packetP4Info, err = filepath.Abs("../../../examples/testdata/l2.p4info.txt")
-			require.NoError(t, err)
 			payload := make([]byte, 60)
-			packetPort, packetHex = 2, hex.EncodeToString(payload)
+			setPacketInput(t, packetInfoPath, 2, hex.EncodeToString(payload))
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
 			command := &cobra.Command{}
@@ -208,6 +264,73 @@ func TestPacketSendWaitsForFinalStatus(t *testing.T) {
 			case <-mock.ended:
 			case <-time.After(time.Second):
 				t.Fatal("packet send left its stream open")
+			}
+		})
+	}
+}
+
+type packetSummaries chan string
+
+func (out packetSummaries) Write(p []byte) (int, error) {
+	select {
+	case out <- string(p):
+	default:
+	}
+	return len(p), nil
+}
+
+func TestPacketSniff(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		payload []byte
+		want    string
+	}{
+		{"empty", nil, "packet-in: port=[1 35] bytes=0 payload=\n"},
+		{"short", []byte{0, 0xab, 0xff}, "packet-in: port=[1 35] bytes=3 payload=00abff\n"},
+		{"exactly 16 bytes", []byte("0123456789abcdef"), "packet-in: port=[1 35] bytes=16 payload=30313233343536373839616263646566\n"},
+		{"truncated", []byte("0123456789abcdefg"), "packet-in: port=[1 35] bytes=17 payload=30313233343536373839616263646566\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mock, addr := startDialServer(t)
+			setDialFlags(t, globalFlags{Addr: addr, DeviceID: 1, Election: 1, Insecure: true})
+			setPacketInput(t, packetInfoPath, 0, "")
+			msg := &p4v1.StreamMessageResponse{Update: &p4v1.StreamMessageResponse_Packet{
+				Packet: &p4v1.PacketIn{
+					Metadata: []*p4v1.PacketMetadata{{MetadataId: 1, Value: []byte{1, 35}}},
+					Payload:  tc.payload,
+				},
+			}}
+			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+			defer cancel()
+			out := make(packetSummaries, 1)
+			command := &cobra.Command{}
+			command.SetContext(ctx)
+			command.SetOut(out)
+			done := make(chan error, 1)
+			go func() { done <- packetSniffCmd.RunE(command, nil) }()
+
+			// Arbitration can finish before the PacketIn handler is registered.
+			ticker := time.NewTicker(10 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ticker.C:
+					_ = mock.PushStreamMessage(msg)
+				case line := <-out:
+					cancel()
+					assert.Equal(t, tc.want, line)
+					select {
+					case err := <-done:
+						require.NoError(t, err)
+					case <-time.After(time.Second):
+						t.Fatal("packet sniff did not stop on cancellation")
+					}
+					return
+				case err := <-done:
+					t.Fatalf("packet sniff exited before printing a summary: %v", err)
+				case <-ctx.Done():
+					t.Fatal("timed out waiting for a PacketIn summary")
+				}
 			}
 		})
 	}
