@@ -11,8 +11,6 @@ import (
 	p4v1 "github.com/p4lang/p4runtime/go/p4/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/zhh2001/p4runtime-go-controller/v2/client"
@@ -64,11 +62,6 @@ func TestBMv2_RegisterValues(t *testing.T) {
 		require.Error(t, r.WriteData(ctx, "state", 0, nil))
 		require.Empty(t, requests, "invalid value attempted an RPC")
 	})
-	_, readErr := r.Read(ctx, "state", 0)
-	unsupported := status.Code(readErr) == codes.Unimplemented
-	if !unsupported {
-		require.NoError(t, readErr)
-	}
 	for _, tc := range []struct {
 		name string
 		call func() error
@@ -80,12 +73,7 @@ func TestBMv2_RegisterValues(t *testing.T) {
 		{"typed zero", func() error { return r.WriteData(ctx, "state", 0, data()) }, []byte{0}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := tc.call()
-			if unsupported {
-				require.ErrorIs(t, err, errs.ErrTargetUnsupported)
-			} else {
-				require.NoError(t, err)
-			}
+			require.NoError(t, tc.call())
 			require.Len(t, requests, 1)
 			req := <-requests
 			require.Len(t, req.Updates, 1)
@@ -95,15 +83,14 @@ func TestBMv2_RegisterValues(t *testing.T) {
 			require.NotNil(t, entry.GetIndex())
 			require.Zero(t, entry.Index.Index)
 			require.True(t, proto.Equal(data(tc.want...), entry.GetData()))
-			if !unsupported {
-				entries, err := r.Read(ctx, "state", 0)
-				require.NoError(t, err)
-				require.Len(t, entries, 1)
-				require.Equal(t, tc.want, entries[0].GetData().GetBitstring())
-			}
+
+			entries, err := r.Read(ctx, "state", 0)
+			require.NoError(t, err)
+			require.Len(t, entries, 1)
+			require.Equal(t, definition.ID, entries[0].GetRegisterId())
+			require.NotNil(t, entries[0].GetIndex())
+			require.Zero(t, entries[0].Index.Index)
+			require.Equal(t, tc.want, entries[0].GetData().GetBitstring())
 		})
-	}
-	if unsupported {
-		t.Log("target does not implement RegisterEntry RPCs; local validation, request encoding and unsupported responses checked; value readback requires a supporting target")
 	}
 }

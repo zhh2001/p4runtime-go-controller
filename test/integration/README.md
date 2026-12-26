@@ -138,7 +138,7 @@ Both pipeline paths and the CLI binary are required. With neither pipeline path 
 
 ## Resource indexes
 
-`TestBMv2_ResourceIndexes` uses four-entry counter, meter and register arrays from `testdata/resources.p4`. It checks that invalid indexes return locally without an RPC, writes and reads indexes 0 and 3, and verifies that `-1` reads every entry. Compile the matching pipeline pair from the repository root:
+`TestBMv2_ResourceIndexes` and `TestBMv2_RegisterValues` install the pipeline compiled from `testdata/resources.p4` on the selected target. Both require P4Runtime `RegisterEntry` reads and writes and were verified with BMv2 1.15.9 and PI v0.1.7. Run these commands from the repository root.
 
 ```bash
 mkdir -p /tmp/p4runtime-integration/resources
@@ -152,9 +152,11 @@ go test -race -tags=integration -count=3 -v \
   -run '^TestBMv2_(ResourceIndexes|RegisterValues)$' ./test/integration/...
 ```
 
-Set both pipeline paths to run this test. It installs its pipeline on the selected target. Some PI versions do not implement RegisterEntry RPCs. In that case, the test checks the target's unsupported response and skips valid register reads and writes. Invalid register indexes still undergo local validation. SDK tests against a controlled server cover valid register requests and preservation of named indexes above the physical array size. This live test does not establish support for index translation.
+Set both pipeline paths to run the tests. With neither path set, both tests skip. With the pipeline configured, an unsupported register operation fails the test.
 
-`TestBMv2_RegisterValues` uses the same pipeline pair. It checks local rejection of overflow and mismatched P4Data types, then inspects canonical zero, padded integer and maximum-value requests sent to the target. Targets with RegisterEntry support also undergo value readback. On targets without that support, the test verifies unsupported responses and reports that readback was unavailable. Controlled gRPC tests cover the other P4Data types and copying of caller values. See [Register arrays](../../register/README.md) for the write API.
+`TestBMv2_ResourceIndexes` checks that invalid counter, meter and register indexes fail locally without an RPC. It reads and writes counter and meter indexes 0 and 3 and checks all four indexes on a full read. For the `bit<9>` register `state`, it writes distinct values to all four cells, then verifies each index and value through individual reads and a full-array read (`-1`).
+
+`TestBMv2_RegisterValues` checks local rejection of overflow and mismatched P4Data types. It inspects the canonical encoding of zero, a padded integer and the maximum value (511), then reads back each write. Controlled gRPC tests cover other P4Data types, copying of caller values and named indexes above the physical array size. See [Register arrays](../../register/README.md) for the write API.
 
 ## Counter values and units
 

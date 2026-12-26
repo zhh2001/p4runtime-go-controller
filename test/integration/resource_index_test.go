@@ -13,13 +13,10 @@ import (
 	p4v1 "github.com/p4lang/p4runtime/go/p4/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/zhh2001/p4runtime-go-controller/v2/client"
 	"github.com/zhh2001/p4runtime-go-controller/v2/counter"
-	errs "github.com/zhh2001/p4runtime-go-controller/v2/errors"
 	"github.com/zhh2001/p4runtime-go-controller/v2/meter"
 	"github.com/zhh2001/p4runtime-go-controller/v2/pipeline"
 	"github.com/zhh2001/p4runtime-go-controller/v2/register"
@@ -131,23 +128,30 @@ func TestBMv2_ResourceIndexes(t *testing.T) {
 		require.ElementsMatch(t, []int64{0, 1, 2, 3}, indexes)
 	})
 	t.Run("register boundaries", func(t *testing.T) {
-		_, err := rr.Read(ctx, "state", 0)
-		if status.Code(err) == codes.Unimplemented {
-			require.ErrorIs(t, rr.Write(ctx, "state", 0, []byte{1}), errs.ErrTargetUnsupported)
-			t.Skip("target does not implement RegisterEntry RPCs, valid register indexes are covered by SDK protocol tests")
+		definition, ok := p.Register("state")
+		require.True(t, ok)
+		want := map[int64][]byte{0: {42}, 1: {0}, 2: {1, 0}, 3: {1, 255}}
+		for index, value := range want {
+			require.NoError(t, rr.Write(ctx, "state", index, value), "write state[%d]", index)
 		}
-		require.NoError(t, err)
-		for _, index := range []int64{0, 3} {
-			require.NoError(t, rr.Write(ctx, "state", index, []byte{1}))
+		for index, value := range want {
 			entries, err := rr.Read(ctx, "state", index)
-			require.NoError(t, err)
+			require.NoError(t, err, "read state[%d]", index)
 			require.Len(t, entries, 1)
-			require.NotNil(t, entries[0].Index)
+			require.Equal(t, definition.ID, entries[0].GetRegisterId())
+			require.NotNil(t, entries[0].GetIndex())
 			require.Equal(t, index, entries[0].Index.Index)
-			require.Equal(t, []byte{1}, entries[0].GetData().GetBitstring())
+			require.Equal(t, value, entries[0].GetData().GetBitstring(), "state[%d]", index)
 		}
 		entries, err := rr.Read(ctx, "state", -1)
 		require.NoError(t, err)
-		require.Len(t, entries, 4)
+		require.Len(t, entries, len(want))
+		got := make(map[int64][]byte, len(entries))
+		for _, entry := range entries {
+			require.Equal(t, definition.ID, entry.GetRegisterId())
+			require.NotNil(t, entry.GetIndex())
+			got[entry.Index.Index] = entry.GetData().GetBitstring()
+		}
+		require.Equal(t, want, got)
 	})
 }
