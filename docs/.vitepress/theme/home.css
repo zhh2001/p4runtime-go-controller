@@ -8,6 +8,25 @@
   max-width: 100%;
 }
 
+.VPHomeFeatures .VPFeature .box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-content: start;
+}
+
+.VPHomeFeatures .VPFeature .box > .VPImage {
+  margin-bottom: 0;
+}
+
+html:not(.dark) .VPHomeFeatures .VPImage {
+  color-scheme: light;
+}
+
+.VPHomeFeatures .VPFeature .details {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 639px) {
   .VPHomeHero .name {
     font-size: clamp(20px, 7vw, 32px);
