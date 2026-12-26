@@ -33,7 +33,9 @@ func TestMainProcess(t *testing.T) {
 		stdout, stderr string
 	}{
 		{"version", []string{"version"}, 0, "p4ctl v1.2.3 (abcdef0, 2026-01-01)\n", ""},
-		{"invalid command", []string{"register", "read"}, 1, "", "--name is required"},
+		{"missing required flag", []string{"register", "read"}, 1, "", "Error: --name is required\n"},
+		{"unknown flag", []string{"--not-a-flag"}, 1, "", "Error: unknown flag: --not-a-flag\n"},
+		{"unknown command", []string{"not-a-command"}, 1, "", "Error: unknown command \"not-a-command\" for \"p4ctl\"\nRun 'p4ctl --help' for usage.\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
@@ -51,14 +53,13 @@ func TestMainProcess(t *testing.T) {
 			err := cmd.Run()
 			if tc.code == 0 {
 				require.NoError(t, err, "%s", stderr.String())
-				require.Empty(t, stderr.String())
 			} else {
 				var exit *exec.ExitError
 				require.ErrorAs(t, err, &exit)
 				require.Equal(t, tc.code, exit.ExitCode())
-				require.Contains(t, stderr.String(), tc.stderr)
 			}
 			require.Equal(t, tc.stdout, stdout.String())
+			require.Equal(t, tc.stderr, stderr.String())
 		})
 	}
 }
