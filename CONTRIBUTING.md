@@ -95,13 +95,17 @@ node scripts/check-doc-examples.mjs
 npm --prefix docs run preview
 ```
 
-The build checks internal links, heading anchors, local assets, page metadata and sitemap URLs under the project base path. Complete Go programs in the site's Markdown are compiled and vetted without a local SDK replacement. Run BMv2 tests for changes to commands, examples or target behavior. The API reference links to the version declared in `docs/.vitepress/site.mjs`.
+The build checks internal links, heading anchors, local assets, page metadata and sitemap URLs under the project base path. It also checks the navigation logo, icon links and PNG dimensions. Complete Go programs in the site's Markdown are compiled and vetted without a local SDK replacement. Run BMv2 tests for changes to commands, examples or target behavior. The API reference links to the version declared in `docs/.vitepress/site.mjs`.
 
-Page descriptions and share metadata are defined in `docs/.vitepress/metadata.mjs`. The share image is `docs/public/social-card.png`, rendered at 1200 × 630 from `docs/public/social-card.svg`. Update both files when changing the card. VitePress includes language alternatives in the sitemap for pages with English and Chinese counterparts.
+Page descriptions and share metadata are defined in `docs/.vitepress/metadata.mjs`. VitePress includes language alternatives in the sitemap for pages with English and Chinese counterparts.
+
+The navigation bar and browser tabs share `docs/public/logo.svg`. When the logo changes, update these assets in `docs/public/` using the light theme colors.
+
+- Export `favicon.png` at 96 × 96 pixels with a transparent background.
+- For `apple-touch-icon.png`, center the 144 × 144 logo on a white 180 × 180 canvas.
+- Copy the logo path's `d` attribute into the path with `id="logo"` in `social-card.svg`. Export the card as `social-card.png` at 1200 × 630 pixels.
 
 Document typography is defined in `docs/.vitepress/theme/typography.css`. Body text uses Times New Roman and SimSun from the reader's system, with Songti SC and Noto Serif fallbacks. Paragraphs use an 18px font size and 1.8 line spacing. The home pages, headings, navigation and code keep the default theme's font families. The home page project name uses responsive sizing in `docs/.vitepress/theme/home.css` to stay on one line. Check English and Chinese pages on desktop and mobile when adjusting these styles.
-
-The navigation bar and browser tabs share `docs/public/logo.svg`. When you update the SVG, regenerate both PNGs in `docs/public/` using the logo's light theme colors. Export `favicon.png` at 96 × 96 pixels with a transparent background. For `apple-touch-icon.png`, center the 144 × 144 logo on a white 180 × 180 canvas.
 
 Navigation styles are defined in `docs/.vitepress/theme/navigation.css`. On Chinese pages between 768px and 959px, the search button hides its keyboard shortcut hint to leave room for the navigation links.
 

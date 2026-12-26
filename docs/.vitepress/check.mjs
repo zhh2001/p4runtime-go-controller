@@ -25,11 +25,22 @@ function decode(value) {
 function attributes(tag) {
   return Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map((match) => [match[1], decode(match[2])]))
 }
+function tags(content, name) {
+  return [...content.matchAll(new RegExp(`<${name}\\b[^>]*>`, 'g'))].map(([tag]) => attributes(tag))
+}
 function single(tags, key, value, attribute, label) {
   const matches = tags.filter((tag) => tag[key] === value)
   assert.equal(matches.length, 1, `${label}: expected one ${value}`)
   assert(matches[0][attribute]?.trim(), `${label}: empty ${value}`)
   return matches[0][attribute]
+}
+async function checkPNG(name, width, height) {
+  const image = await readFile(resolve(output, name))
+  assert(image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), `${name}: expected PNG`)
+  assert.equal(image.toString('ascii', 12, 16), 'IHDR', `${name}: missing PNG header`)
+  assert.equal(image.readUInt32BE(16), width, `${name}: width`)
+  assert.equal(image.readUInt32BE(20), height, `${name}: height`)
+  assert.equal(image.subarray(-8, -4).toString('ascii'), 'IEND', `${name}: missing PNG end marker`)
 }
 
 const all = new Set(await files(output))
@@ -37,16 +48,24 @@ const html = new Map()
 for (const path of all) {
   if (extname(path) !== '.html') continue
   const content = await readFile(path, 'utf8')
+  const head = content.match(/<head>([\s\S]*?)<\/head>/)[1]
   const ids = new Set([...content.matchAll(/\bid="([^"]*)"/g)].map((match) => decode(match[1])))
-  html.set(path, { content, ids })
+  html.set(path, { content, ids, head, links: tags(head, 'link') })
 }
 for (const page of Object.values(pages)) {
   assert(html.has(resolve(output, page.replace(/\.md$/, '.html'))), `Missing page: ${page}`)
 }
 
 let checked = 0
-for (const [path, { content }] of html) {
+for (const [path, { content, links }] of html) {
   const relative = path.slice(output.length + 1).split('\\').join('/')
+  assert.deepEqual(links.filter((link) => link.rel === 'icon'), [
+    { rel: 'icon', type: 'image/png', sizes: '96x96', href: `${base}favicon.png` },
+    { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: `${base}logo.svg` },
+  ], `${relative}: favicons`)
+  assert.deepEqual(links.filter((link) => link.rel === 'apple-touch-icon'), [
+    { rel: 'apple-touch-icon', sizes: '180x180', href: `${base}apple-touch-icon.png` },
+  ], `${relative}: Apple touch icon`)
   const current = new URL(base + relative, 'https://docs.example')
   for (const match of content.matchAll(/\b(?:href|src)="([^"]*)"/g)) {
     const value = decode(match[1])
@@ -71,10 +90,13 @@ const urls = new Map()
 const titles = new Set()
 const descriptions = new Set()
 for (const page of Object.values(pages)) {
-  const { content } = html.get(resolve(output, page.replace(/\.md$/, '.html')))
-  const head = content.match(/<head>([\s\S]*?)<\/head>/)[1]
-  const meta = [...head.matchAll(/<meta\b[^>]*>/g)].map((match) => attributes(match[0]))
-  const links = [...head.matchAll(/<link\b[^>]*>/g)].map((match) => attributes(match[0]))
+  const { content, head, links } = html.get(resolve(output, page.replace(/\.md$/, '.html')))
+  const header = content.match(/<header\b[\s\S]*?<\/header>/)?.[0] || ''
+  const logos = tags(header, 'img').filter((img) => img.src === `${base}logo.svg`)
+  assert.equal(logos.length, 1, `${page}: expected one navigation logo`)
+  assert.equal(logos[0].width, '24', `${page}: navigation logo width`)
+  assert.equal(logos[0].height, '24', `${page}: navigation logo height`)
+  const meta = tags(head, 'meta')
   const title = decode(head.match(/<title>([^<]+)<\/title>/)[1])
   const description = single(meta, 'name', 'description', 'content', page)
   assert(!titles.has(title), `${page}: duplicate page title`)
@@ -102,10 +124,17 @@ for (const page of Object.values(pages)) {
   })) assert.equal(single(meta, 'name', name, 'content', page), value, `${page}: ${name}`)
 }
 
-const image = await readFile(resolve(output, 'social-card.png'))
-assert(image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), 'Share image must be PNG')
-assert.equal(image.readUInt32BE(16), 1200, 'Share image width')
-assert.equal(image.readUInt32BE(20), 630, 'Share image height')
+await checkPNG('favicon.png', 96, 96)
+await checkPNG('apple-touch-icon.png', 180, 180)
+await checkPNG('social-card.png', 1200, 630)
+const logo = await readFile(resolve(output, 'logo.svg'), 'utf8')
+const card = await readFile(resolve(output, 'social-card.svg'), 'utf8')
+assert.equal(tags(logo, 'svg')[0]?.viewBox, '0 0 64 64', 'logo.svg: viewBox')
+const logoPath = tags(logo, 'path')[0]?.d?.trim()
+assert(logoPath, 'logo.svg: missing logo path')
+const cardPath = single(tags(card, 'path'), 'id', 'logo', 'd', 'social-card.svg')
+assert.equal(cardPath.trim().replace(/\s+/g, ' '), logoPath.replace(/\s+/g, ' '), 'social-card.svg: logo path')
+console.log('Checked favicons, navigation logos, Apple touch icons and the share image')
 
 const sitemap = await readFile(resolve(output, 'sitemap.xml'), 'utf8')
 const entries = new Map()
@@ -136,4 +165,4 @@ for (const [url, alternatives] of entries) {
 }
 const notFound = html.get(resolve(output, '404.html')).content
 assert(!/<link\b[^>]*rel="canonical"/.test(notFound), '404 must not have a canonical URL')
-console.log(`Checked metadata and sitemap for ${urls.size} pages, ${translations / 2} language pairs and the share image`)
+console.log(`Checked metadata and sitemap for ${urls.size} pages and ${translations / 2} language pairs`)
