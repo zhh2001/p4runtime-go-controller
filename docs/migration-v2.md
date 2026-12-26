@@ -4,7 +4,7 @@ This guide covers applications using the published v1.1.1 SDK. v2 changes the mo
 
 ## Update the module and imports
 
-Use Go 1.26 or newer. The minimum is 1.26.0 and the preferred toolchain is 1.26.9. See [toolchain checks](../CONTRIBUTING.md#go-toolchain-checks).
+Use Go 1.26 or newer. The minimum is 1.26.0 and the preferred toolchain is 1.26.12. See [toolchain checks](../CONTRIBUTING.md#go-toolchain-checks).
 
 Change each SDK import from `github.com/zhh2001/p4runtime-go-controller/<package>` to `github.com/zhh2001/p4runtime-go-controller/v2/<package>`. This includes the SDK `errors` package. Imports of P4Runtime protobufs, gRPC and the standard library keep their existing paths. The repository clone URL also stays unchanged. Your application does not need a `/v2` module suffix merely because it depends on this SDK.
 

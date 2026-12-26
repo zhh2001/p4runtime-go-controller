@@ -14,7 +14,7 @@ Applications upgrading from v1.1.1 should follow the [v2 migration guide](migrat
 
 ## v2.1.0
 
-`p4ctl register read` reads one cell or an entire register array. `p4ctl register write` updates one cell. The [v2.1.0 release notes](release-notes/v2.1.0.md) cover installation, target requirements and a BMv2 example. The Go SDK is unchanged from v2.0.1.
+`p4ctl register read` reads one cell or an entire register array. `p4ctl register write` updates one cell. The [v2.1.0 release notes](release-notes/v2.1.0.md) cover installation, security updates and a BMv2 example. The public Go API is unchanged from v2.0.1.
 
 Under the [security support policy](../SECURITY.md#supported-versions), publishing v2.1.0 extends coverage to v2.1 while retaining support for v2.0.
 
