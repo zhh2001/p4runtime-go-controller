@@ -18,7 +18,6 @@ var (
 func main() {
 	cmd.Version = fmt.Sprintf("p4ctl %s (%s, %s)", version, commit, date)
 	if err := cmd.Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }

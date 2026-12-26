@@ -6,7 +6,6 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,7 +36,6 @@ func TestCLIProcess(t *testing.T) {
 		if arg == "--" {
 			rootCmd.SetArgs(os.Args[i+1:])
 			if err := Execute(); err != nil {
-				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
 			}
 			os.Exit(0)
@@ -217,7 +215,7 @@ func TestCLI_ConfigErrorBeforeDial(t *testing.T) {
 	stdout, stderr, err := runCLIProcess(t, map[string]string{"P4CTL_OUTPUT": "xml"}, "--config-file", settings, "connect")
 	require.Error(t, err)
 	assert.Empty(t, stdout)
-	assert.Contains(t, stderr, "unknown output format")
+	assert.Equal(t, "Error: unknown output format \"xml\": expected table, json or yaml\n", stderr)
 	mock.Mu.Lock()
 	defer mock.Mu.Unlock()
 	assert.Zero(t, mock.ArbitrationEchoed)
