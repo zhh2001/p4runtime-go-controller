@@ -4,7 +4,6 @@ package integration
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -15,23 +14,11 @@ import (
 
 	"github.com/zhh2001/p4runtime-go-controller/v2/client"
 	errs "github.com/zhh2001/p4runtime-go-controller/v2/errors"
-	"github.com/zhh2001/p4runtime-go-controller/v2/pipeline"
 	"github.com/zhh2001/p4runtime-go-controller/v2/register"
 )
 
 func TestBMv2_RegisterValues(t *testing.T) {
-	infoPath, configPath := os.Getenv("P4RT_RESOURCE_P4INFO"), os.Getenv("P4RT_RESOURCE_DEVICE_CONFIG")
-	if infoPath == "" && configPath == "" {
-		t.Skip("P4RT_RESOURCE_P4INFO and P4RT_RESOURCE_DEVICE_CONFIG unset")
-	}
-	require.NotEmpty(t, infoPath)
-	require.NotEmpty(t, configPath)
-	info, err := os.ReadFile(infoPath)
-	require.NoError(t, err)
-	config, err := os.ReadFile(configPath)
-	require.NoError(t, err)
-	p, err := pipeline.LoadText(info, config)
-	require.NoError(t, err)
+	p := resourcePipeline(t)
 	definition, ok := p.Register("state")
 	require.True(t, ok)
 	require.EqualValues(t, 9, definition.Raw().GetTypeSpec().GetBitstring().GetBit().GetBitwidth())

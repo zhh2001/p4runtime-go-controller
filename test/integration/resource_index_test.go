@@ -22,7 +22,8 @@ import (
 	"github.com/zhh2001/p4runtime-go-controller/v2/register"
 )
 
-func TestBMv2_ResourceIndexes(t *testing.T) {
+func resourcePipeline(t *testing.T) *pipeline.Pipeline {
+	t.Helper()
 	infoPath, configPath := os.Getenv("P4RT_RESOURCE_P4INFO"), os.Getenv("P4RT_RESOURCE_DEVICE_CONFIG")
 	if infoPath == "" && configPath == "" {
 		t.Skip("P4RT_RESOURCE_P4INFO and P4RT_RESOURCE_DEVICE_CONFIG unset")
@@ -35,6 +36,11 @@ func TestBMv2_ResourceIndexes(t *testing.T) {
 	require.NoError(t, err)
 	p, err := pipeline.LoadText(info, config)
 	require.NoError(t, err)
+	return p
+}
+
+func TestBMv2_ResourceIndexes(t *testing.T) {
+	p := resourcePipeline(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	requests := make(chan *p4v1.ReadRequest, 32)

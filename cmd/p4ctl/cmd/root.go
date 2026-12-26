@@ -54,7 +54,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&g.ConfigPath, "config", "", "alias for --config-file (except pipeline set)")
 	rootCmd.PersistentFlags().StringVar(&g.Output, "output", "table", "output format: table|json|yaml")
 
-	rootCmd.AddCommand(connectCmd, pipelineCmd, tableCmd, packetCmd, counterCmd, versionCmd)
+	rootCmd.AddCommand(connectCmd, pipelineCmd, tableCmd, packetCmd, counterCmd, newRegisterCommand(), versionCmd)
 }
 
 func initConfig() error {
